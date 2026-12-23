@@ -176,13 +176,13 @@ const store = () => { dirty = true; note(); keep() }
 // ── 聲音 ──
 const sound = (() => {
   const Ctx = window.AudioContext || window.webkitAudioContext
-  let ctx, tune, bus, amb, home = false, fxOn = true, on = false, next = 0, bar = 0, chirp = 0
-  try { fxOn = localStorage.getItem('star-fx') !== 'off' } catch {}
+  let ctx, tune, bus, amb, home = false, fxOn = true, on = true, next = 0, bar = 0, chirp = 0
+  try { fxOn = localStorage.getItem('star-fx') !== 'off'; on = localStorage.getItem('star-music') !== 'off' } catch {}
   const hz = n => 440 * 2 ** ((n - 69) / 12)
   // 屋裡屋外是同一首曲子。屋裡放慢、低八度，再濾掉高音，像隔著毯子聽
   const newBus = () => { bus = ctx.createGain(); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = home ? 1100 : 9000; bus.connect(f).connect(tune) }
   const place = inside => { if (inside === home) return; home = inside; if (!ctx) return; const old = bus; old.gain.setTargetAtTime(0, ctx.currentTime, .25); setTimeout(() => old.disconnect(), 5000); newBus(); bus.gain.setValueAtTime(0, ctx.currentTime); bus.gain.setTargetAtTime(1, ctx.currentTime + .3, .4); next = ctx.currentTime + .5; bar -= bar % 4 }
-  const start = () => { if (!Ctx) return false; if (!ctx) { ctx = new Ctx(); tune = ctx.createGain(); tune.gain.value = 0; tune.connect(ctx.destination); newBus(); amb = ctx.createGain(); amb.gain.value = .5; amb.connect(ctx.destination) } if (ctx.state === 'suspended') ctx.resume(); return true }
+  const start = () => { if (!Ctx) return false; if (!ctx) { ctx = new Ctx(); tune = ctx.createGain(); tune.gain.value = on ? .5 : 0; tune.connect(ctx.destination); newBus(); amb = ctx.createGain(); amb.gain.value = .5; amb.connect(ctx.destination) } if (ctx.state === 'suspended') ctx.resume(); return true }
   const note = (to, at, f, len, vol, type = 'triangle', slide = f) => { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(slide, at + len); v.gain.setValueAtTime(0, at); v.gain.linearRampToValueAtTime(vol, at + .012); v.gain.exponentialRampToValueAtTime(.0001, at + len); o.connect(v).connect(to); o.start(at); o.stop(at + len + .02) }
   const FX = {
     step: t => note(amb, t, 180, .05, .05, 'triangle', 110), hop: t => note(amb, t, 290, .15, .1, 'triangle', 600),
@@ -211,8 +211,8 @@ const sound = (() => {
     if (fxOn && now > chirp) { if (inside) { note(amb, now, 900 + Math.random() * 1400, .025, .035, 'square', 300); chirp = now + .1 + Math.random() * .7 } else { for (let i = 0; i < 3; i++) note(amb, now + i * .07, 3900, .045, .009, 'sine'); chirp = now + 1.6 + Math.random() * 3 } }
   }
   document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume() })
-  const label = () => { $('music').textContent = on ? '音樂 開' : '音樂 關'; $('music').setAttribute('aria-pressed', on); $('fx').textContent = fxOn ? '音效 開' : '音效 關'; $('fx').setAttribute('aria-pressed', fxOn) }
-  const music = () => { if (!start()) return; on = !on; tune.gain.setTargetAtTime(on ? .5 : 0, ctx.currentTime, .15); label() }
+  const label = () => { $('music').textContent = on ? '開' : '關'; $('music').setAttribute('aria-pressed', on); $('fx').textContent = fxOn ? '開' : '關'; $('fx').setAttribute('aria-pressed', fxOn) }
+  const music = () => { if (!start()) return; on = !on; try { localStorage.setItem('star-music', on ? 'on' : 'off') } catch {} tune.gain.setTargetAtTime(on ? .5 : 0, ctx.currentTime, .15); label() }
   label()
   return { fx: (k, i) => { if (fxOn && ctx) FX[k](ctx.currentTime + .01, i) }, start, tick, music, get on() { return on }, toggle() { fxOn = !fxOn; try { localStorage.setItem('star-fx', fxOn ? 'on' : 'off') } catch {} start(); label() } }
 })()
@@ -682,7 +682,7 @@ function panel(title, lines, yes, no, onYes) {
 }
 function startRain() {
   if (rain) return
-  standUp(); rang = now; sound.fx('bell'); $('say').classList.add('off'); falling.length = 0
+  closeAll(); standUp(); rang = now; sound.fx('bell'); $('say').classList.add('off'); falling.length = 0
   rain = { phase: 'walk', stars: [] }; quest()
   me.goal = { x: 240, y: 300, run: explain }
 }
@@ -762,19 +762,50 @@ function animal(c, f, T) {
 function book() {
   const el = $('book'); if (!el.hidden) { el.hidden = true; return }
   if (editing || rain) return
-  $('score').textContent = `認識了 ${save.friends.length}／${FRIENDS.length} 位朋友。把牠們喜歡的東西擺在院子裡，牠們就會來。接流星最高紀錄 ${save.best} 分`
+  closeAll(); $('bt').textContent = '朋友簿'; $('back').hidden = $('who').hidden = true; $('list').hidden = false
+  $('score').textContent = `認識了 ${save.friends.length}／${FRIENDS.length} 位朋友。把牠們喜歡的東西擺在院子裡，牠們就會來。接流星最高紀錄 ${save.best} 分${save.friends.length ? '。點認識的朋友，可以看牠的小檔案' : ''}`
   $('cards').replaceChildren(...FRIENDS.map(d => {
-    const met = save.friends.includes(d.id), card = document.createElement('div'), c = canvas(36, 36), q = c.getContext('2d'), t = document.createElement('div'), b = document.createElement('b')
+    const met = save.friends.includes(d.id), card = document.createElement(met ? 'button' : 'div'), c = canvas(36, 36), q = c.getContext('2d'), t = document.createElement('div'), b = document.createElement('b')
     q.translate(18, 32); animal(q, { d, dir: 1, step: 0, old: true }, met ? k => k : () => '#6d4350'); card.className = met ? 'card' : 'card no'
     const at = guests.find(f => f.d === d), here = !!at, next = !here && (ready(d) || wish() === d); if (next) card.classList.add('next')
     b.textContent = met || here || d.id === 'hedgehog' ? d.name : '還沒認識的朋友'; t.append(b)
     const row = (text, cls) => { const s = document.createElement('span'); s.textContent = text; s.className = cls || ''; t.append(s) }
-    if (met) row(`送了你「${ITEMS[d.gift].name}」`)
+    if (met) { row(`送了你「${ITEMS[d.gift].name}」`); row('看小檔案 ›', 'more'); card.addEventListener('click', () => who(d)) }
     else { d.need.forEach(n => { const v = n.have(); row(`${v >= n.want ? '✓' : '○'} ${n.t} ${Math.min(v, n.want)}／${n.want}`, v >= n.want ? 'yes' : '') }); row(at?.quest ? d.todo(at) : here ? '現在就在院子裡，去找牠聊天' : !ready(d) ? '' : '條件齊了，在院子等一下就會來', 'yes') }
     card.append(c, t); return card
   }))
   el.hidden = false; $('shut').focus()
 }
+// 認識的朋友的小檔案，內容在 lines.js 的 PROFILES
+function who(d) {
+  const p = PROFILES[d.id], c = canvas(36, 36), q = c.getContext('2d'), make = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e }
+  q.translate(18, 32); animal(q, { d, dir: 1, step: 0, old: true }, k => k)
+  const head = make('div', '', 'face'), names = make('div', ''), list = make('dl', ''), said = make('p', '', `talk ${d.id}`)
+  names.append(make('b', d.name), make('span', p.title)); head.append(c, names); p.rows.forEach(([k, v]) => list.append(make('dt', k), make('dd', v))); said.append(make('span', pull(`who-${d.id}`, p.mutter)))
+  $('who').replaceChildren(head, list, make('small', `${d.name.slice(-2)}的碎碎念`), said)
+  $('bt').textContent = '小檔案'; $('list').hidden = true; $('who').hidden = $('back').hidden = false; $('book').scrollTop = 0; $('back').focus({ preventScroll: true }); sound.fx('voice', VOICE[d.id])
+}
+$('back').addEventListener('click', () => { $('book').hidden = true; book() })
+
+// ── 設定 ──
+const SIZES = { small: ['小', .8], mid: ['中', .9], big: ['大', 1], huge: ['特大', 1.15] }
+let size = 'big'; try { size = localStorage.getItem('star-size') || size } catch {}
+function resize(id) {
+  size = SIZES[id] ? id : 'big'; document.documentElement.style.setProperty('--fs', SIZES[size][1]); try { localStorage.setItem('star-size', size) } catch {}
+  $('sizes').replaceChildren(...Object.entries(SIZES).map(([id, [name]]) => { const b = document.createElement('button'); b.textContent = name; b.setAttribute('aria-pressed', id === size); b.addEventListener('click', () => { resize(id); sound.fx('click'); $('sizes').querySelector('[aria-pressed=true]').focus() }); return b }))
+  $('tip').dataset.t = ''; boxes.forEach(el => { el.dataset.t = '' })    // 字變大小，對話框要重新量
+}
+resize(size)
+const closeAll = () => { $('book').hidden = $('settings').hidden = $('photo').hidden = true }
+$('gear').addEventListener('click', () => { const open = $('settings').hidden; if (rain) return; closeAll(); $('settings').hidden = !open; if (open) $('ok').focus({ preventScroll: true }) })
+$('ok').addEventListener('click', closeAll)
+// 拍一張：只留下畫面，不拍按鈕和文字
+let shooting = false
+$('snap').addEventListener('click', () => {
+  shooting = true; draw(); shooting = false; const url = cv.toDataURL('image/png')
+  $('shot').src = $('save').href = url; closeAll(); $('photo').hidden = false; sound.fx('star'); $('save').focus({ preventScroll: true })
+})
+$('nah').addEventListener('click', closeAll)
 
 function standUp() { if (me.on && !me.sleep) { me.y = clamp(me.on.y + 5, area(scene)[1], area(scene)[3]); me.on = null } }
 const camGoal = () => [clamp(me.x - vw / 2, 0, W - vw), clamp(256 + (me.y - 270) * .35 - vh * .53, 0, H - vh)]
@@ -873,6 +904,7 @@ function draw() {
   const tick = Math.floor(now * 5); if (tick !== beat) { beat = tick; baked.forEach(b => MOVING[b.i.k] && bakeItem(b)) }
   // 鏡頭和小兔對齊到螢幕的像素，不是遊戲的大像素，移動才會滑順
   const cx = Math.round(cam.x * q), cy = Math.round(cam.y * q)
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = scene === 'out' ? '#233f42' : '#2a1a24'; g.fillRect(0, 0, cv.width, cv.height)    // 運鏡超出院子邊緣時的底色
   g.setTransform(q, 0, 0, q, -cx, -cy); g.imageSmoothingEnabled = false; g.drawImage(lit, 0, 0)
   if (scene === 'out') {
     for (let i = 0; i < 12; i++) if (Math.sin(now * 1.7 + i * 2.4) > .3) { const x = hash(i) * W, y = 20 + hash(i + 99) * 130; if (x > 110 && x < 270 || y < 110) r(g, x - 1, y, 3, 1, HOT), r(g, x, y - 1, 1, 3, HOT) }
@@ -895,7 +927,7 @@ function draw() {
   if (leaf) for (let i = 0; i < 16; i++) { const t = (now * (.06 + hash(i) * .05) + hash(i + 30)) % 1, x = 14 + hash(i + 60) * 90 + t * 50 + Math.sin(now * 1.3 + i) * 7, y = 162 + t * (86 + hash(i + 90) * 60); g.globalAlpha = Math.min(1, (1 - t) * 3, t * 8) * .85; place(x, y, () => drift(leaf[0], soft(leaf[1][i % leaf[1].length], 104), Math.sin(now * 3 + i) > 0)) } g.globalAlpha = 1
   if (scene === 'out') flies.forEach((f, i) => { const a = Math.sin(now * 2 + i * 1.9); if (a > -.3) place(f.x, f.y, () => { shine(1, 1, 12, '#8f9a50', .4 + a * .4); r(g, 0, 0, 2, 2, '#f4ffb0'); r(g, -1, 0, 4, 1, 'rgba(230,245,150,.5)') }) })
   if (carry) place(me.x, me.y - 34 + Math.sin(now * 3) * 1.5, () => { r(g, -2, 0, 5, 3, '#f5a858'); r(g, -1, 3, 3, 3, '#d97854'); r(g, 0, -4, 1, 4, '#8fc07c') })
-  if (!editing && !rain && !iris) hinted().forEach(i => place(i.x, i.y - ITEMS[i.k].h - 6 - Math.abs(Math.sin(now * 2.6)) * 4, () => {
+  if (!editing && !rain && !iris && !shooting) hinted().forEach(i => place(i.x, i.y - ITEMS[i.k].h - 6 - Math.abs(Math.sin(now * 2.6)) * 4, () => {
     r(g, -8, -12, 17, 11, '#6d4350'); r(g, -7, -13, 15, 13, '#6d4350'); r(g, -7, -12, 15, 11, '#fff6e4'); r(g, -1, 0, 3, 2, '#6d4350')
     if (ITEMS[i.k].act === 'read') { r(g, -5, -10, 5, 7, '#c9665a'); r(g, 1, -10, 5, 7, '#c9665a'); r(g, 0, -9, 1, 7, '#8c3f46'); for (const a of [-4, 2]) { r(g, a, -8, 3, 1, '#ffd9c0'); r(g, a, -6, 3, 1, '#ffd9c0') } }
     else { for (let j = 0; j < 3; j++) { r(g, -3 - j, -10 + j, 2, 1, '#3b75a3'); r(g, -3 - j, -6 - j, 2, 1, '#3b75a3'); r(g, 2 + j, -10 + j, 2, 1, '#3b75a3'); r(g, 2 + j, -6 - j, 2, 1, '#3b75a3') } }
@@ -1033,7 +1065,7 @@ const pan = () => { if (tab === 'tree') { aim = { x: 0, y: clamp(178 - seen() * 
 const seen = () => Math.min(vh, (innerHeight - $('tray').offsetHeight) * dpr / k)
 function edit(on) {
   if (iris || me.sleep) return
-  endRain(); if (on) guests.forEach(f => { leaveSeat(f); f.to = null }); $('book').hidden = true; $('jump').hidden = on || !touch
+  endRain(); if (on) guests.forEach(f => { leaveSeat(f); f.to = null }); closeAll(); $('jump').hidden = on || !touch
   editing = on; dirty = true; quest(); me.goal = null; standUp(); $('tray').hidden = !on; $('edit').hidden = on; $('say').hidden = on; drag = null; for (const q in held) held[q] = false
   calmDown($('reset'))
   if (on) { forget(); if (tab === 'home' || tab === 'tree') tab = 'one'; shop(); select(null); pan() } else { select(null); store(); cv.focus({ preventScroll: true }); if (!save.seen) { save.seen = true; store() } say('佈置好了。隨時可以再改。') }
@@ -1069,6 +1101,8 @@ for (const el of [$('shop'), $('colors')]) {
   el.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false } }, true)
   el.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); el.scrollLeft += e.deltaY } }, { passive: false })
 }
+// 瀏覽器規定要先點一下或按一下鍵盤，才能放出聲音
+for (const t of ['pointerdown', 'click', 'keydown']) document.addEventListener(t, () => sound.start(), true)
 $('music').addEventListener('click', () => sound.music()); $('fx').addEventListener('click', () => sound.toggle())
 
 // ── 滑鼠、觸控、鍵盤 ──
@@ -1106,7 +1140,7 @@ addEventListener('keydown', e => {
   const onButton = e.target.closest?.('button')
   if (editing) { if (e.key === 'Escape') edit(false); else if (e.key === 'Delete' || e.key === 'Backspace') putAway(); else if (picked && ARROWS[e.code]) { e.preventDefault(); shift(ARROWS[e.code][0] * 3, ARROWS[e.code][1] * 3); if (performance.now() - nudged < 700) latest = snap(); nudged = performance.now(); store(); undos() } return }
   if ((ARROWS[e.code] || e.code === 'Space' && !onButton) && $('panel').hidden) e.preventDefault()
-  if (e.key === 'Escape') { $('book').hidden = true; if (rain?.phase === 'play') finishRain(true); else if (rain) closePanel() }
+  if (e.key === 'Escape') { closeAll(); if (rain?.phase === 'play') finishRain(true); else if (rain) closePanel() }
   if (!$('panel').hidden) { if (e.code === 'KeyE' && !e.repeat) $('yes').click(); return }
   sound.start(); held[e.code] = true
   if (e.repeat) return
