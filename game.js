@@ -507,6 +507,7 @@ function update(dt) {
   let dx = 0, dy = 0
   if (free && (!locked() || rain.phase === 'walk')) {
     if (!locked()) dx = (held.ArrowRight || held.KeyD ? 1 : 0) - (held.ArrowLeft || held.KeyA ? 1 : 0); if (!locked()) dy = (held.ArrowDown || held.KeyS ? 1 : 0) - (held.ArrowUp || held.KeyW ? 1 : 0)
+    if (stick.on && !locked()) { dx = stick.dx; dy = stick.dy }
     if (dx || dy) { me.goal = null; standUp() }
     // 每一格最多走一步，而且走到就停。舊版會一直衝過頭又跳回來，看起來像兩隻兔子
     let far = Infinity
@@ -514,8 +515,8 @@ function update(dt) {
     if (me.goal && far < .5) { const run = me.goal.run; me.x = me.goal.x; me.y = me.goal.y; me.goal = null; dx = dy = 0; if (run) run() }
     const len = Math.hypot(dx, dy)
     if (len) {
-      const run = held.ShiftLeft || held.ShiftRight || me.goal?.fast, go = Math.min(far, (locked() ? 80 : run ? 205 : 115) * (me.fast > 0 ? 1.3 : 1) * dt), [x0, y0, x1, y1] = area(scene), before = Math.floor(me.step / Math.PI)
-      if (Math.abs(dx) > 1 || !me.goal && dx) me.dir = Math.sign(dx)
+      const run = held.ShiftLeft || held.ShiftRight || stick.on && stick.run || me.goal?.fast, go = Math.min(far, (locked() ? 80 : run ? 205 : 115) * (me.fast > 0 ? 1.3 : 1) * dt), [x0, y0, x1, y1] = area(scene), before = Math.floor(me.step / Math.PI)
+      if (Math.abs(dx) > 1 || !me.goal && Math.abs(dx) > .15) me.dir = Math.sign(dx)
       me.x = clamp(me.x + dx / len * go, x0, x1); me.y = clamp(me.y + dy / len * go, y0, y1); me.step += go * (run ? .105 : .14); me.still = 0
       if (Math.floor(me.step / Math.PI) !== before) { sound.fx('step'); if (run) for (let i = 0; i < 2; i++) bits.push({ x: me.x - me.dir * 5, y: me.y - 1, dx: -me.dir * (12 + i * 14), dy: -8 - i * 6, life: .35, col: scene === 'out' ? '#b9c9a0' : '#e0b48e' }) }
     } else { me.still += dt; me.step = 0 }
@@ -1036,7 +1037,7 @@ function select(i, set = null) {
   group = set
   if (i && (tab === 'home' || tab === 'tree' && ITEMS[i.k].where !== 'tree')) tab = 'one'
   picked = i; if (editing) shop(); const d = i && ITEMS[i.k]
-  $('pick').textContent = i ? '拖曳可以移動，旁邊的按鈕能換色和收起來。' : '點畫面上的家具來調整，或從下面挑新的。'
+  $('pick').textContent = i ? '拖曳可以移動，也能換色和收起來。' : '點畫面上的家具來調整，或從下面挑新的。'
   if (!i) return
   const n = chosen().reduce((n, o) => n + paid(o), 0), all = group ? '整組收起來' : '收起來'
   $('settle').hidden = !group; $('away').hidden = !!d.keep; $('away').className = group ? 'plain' : ''; $('away').textContent = n ? `${all} +${n}★` : all; $('away').setAttribute('aria-label', n ? `${all}，退還 ${n} 顆星` : all)
@@ -1066,7 +1067,8 @@ const seen = () => Math.min(vh, (innerHeight - $('tray').offsetHeight) * dpr / k
 function edit(on) {
   if (iris || me.sleep) return
   endRain(); if (on) guests.forEach(f => { leaveSeat(f); f.to = null }); closeAll(); $('jump').hidden = on || !touch
-  editing = on; dirty = true; quest(); me.goal = null; standUp(); $('tray').hidden = !on; $('edit').hidden = on; $('say').hidden = on; drag = null; for (const q in held) held[q] = false
+  editing = on; dirty = true; quest(); me.goal = null; standUp(); $('tray').hidden = !on; $('edit').hidden = on; $('say').hidden = on; drag = null; for (const q in held) held[q] = false; dropStick()
+  $('stage').classList.toggle('editing', on); $('rest').classList.remove('open')
   calmDown($('reset'))
   if (on) { forget(); if (tab === 'home' || tab === 'tree') tab = 'one'; shop(); select(null); pan() } else { select(null); store(); cv.focus({ preventScroll: true }); if (!save.seen) { save.seen = true; store() } say('佈置好了。隨時可以再改。') }
 }
@@ -1088,6 +1090,9 @@ sure($('reset'), '確定？再按一次', () => {
 sure($('refriend'), '確定？再按一次', () => { save.friends = []; save.talk = {}; save.items = save.items.filter(i => !ITEMS[i.k].gift); resetNight(); store(); if (editing) { forget(); select(null) } hud(); $('book').hidden = true; book() })
 $('one').addEventListener('click', () => { tab = 'one'; $('shop').scrollLeft = 0; select(null); pan() }); $('kit').addEventListener('click', () => { tab = 'kit'; $('shop').scrollLeft = 0; select(null); pan() })
 $('tree').addEventListener('click', () => { tab = 'tree'; $('shop').scrollLeft = 0; select(null); pan(); $('pick').textContent = '換樹種不用星星，裝飾掛上去後可以拖曳。' })
+$('more').addEventListener('click', () => $('rest').classList.toggle('open')); $('revert').addEventListener('click', () => $('rest').classList.remove('open'))
+// 手機上提示只浮出來幾秒，不佔選單的位子
+new MutationObserver(() => { const el = $('pick'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '' }).observe($('pick'), { childList: true })
 $('all').addEventListener('click', dyeAll); $('home').addEventListener('click', () => { tab = 'home'; part = 'every'; $('shop').scrollLeft = 0; select(null); pan(); $('pick').textContent = '換顏色不用星星。選要換的地方，再點色塊。' })
 // 橫向選單：點箭頭、按住拖曳、滾輪都能滑
 for (const el of [$('shop'), $('colors')]) {
@@ -1120,19 +1125,42 @@ cv.addEventListener('pointerdown', e => {
     if (!mine && (o || !group)) select(o ? o.i : null)
     drag = mine || o ? { on: true, x: p.x, y: p.y, from: chosen().map(i => [i, i.x, i.y]) } : { px: e.clientX, py: e.clientY }; return
   }
+  if (e.pointerType === 'mouse') return tap(p)
+  // 手指：點一下走過去，按住就以那一點為中心變成搖桿。放開時才知道是哪一種
+  if (stick.id !== null) return
+  Object.assign(stick, { id: e.pointerId, x: e.clientX, y: e.clientY, p }); stick.wait = setTimeout(showStick, 220)
+})
+const stick = { id: null, on: false, run: false, dx: 0, dy: 0 }, REACH = 50
+function showStick() {
+  if (stick.id === null || stick.on || editing) return
+  clearTimeout(stick.wait); stick.on = true; me.goal = null; const el = $('stick'); el.hidden = false; el.style.transform = `translate(${stick.x}px,${stick.y}px)`; tilt(0, 0)
+}
+function tilt(x, y) {
+  const far = Math.hypot(x, y), z = Math.min(1, REACH / (far || 1)); stick.run = far > REACH * .9
+  ;[stick.dx, stick.dy] = far < 9 ? [0, 0] : [x / far, y / far]
+  $('knob').style.transform = `translate(${x * z}px,${y * z}px)`; $('stick').classList.toggle('run', stick.run)
+}
+function dropStick() { clearTimeout(stick.wait); stick.id = null; stick.on = stick.run = false; stick.dx = stick.dy = 0; $('stick').hidden = true }
+function tap(p) {
   if (iris || me.sleep || locked()) return
   if (meteor && scene === 'out' && Math.hypot(p.x - meteor.x - 8, p.y - meteor.y) < 26) { const x = clamp(me.x + (Math.random() - .5) * 120, 40, 440); burst(meteor.x, meteor.y, GLOW, 16); meteor = null; dropStar(x); falling[falling.length - 1].wish = true; sound.fx('star'); say('對流星許了願，有一顆星星掉到院子裡。'); return }
   const o = hit(things(), p), twice = performance.now() - tapped < 350; tapped = performance.now(); standUp()
   if (o) { const [x0, y0, x1, y1] = area(scene); me.goal = { x: clamp(o.x, x0, x1), y: clamp(o.y + o.gy, y0, y1), run: o.run, fast: twice } } else { pressed = true; dash = twice; walkTo(p) }
-})
+}
 const walkTo = p => { const [x0, y0, x1, y1] = area(scene); me.goal = { x: clamp(p.x, x0, x1), y: clamp(p.y, y0, y1), fast: dash } }
 cv.addEventListener('pointermove', e => {
   if (editing && drag) {
     if (drag.on) { const p = world(e); drag.from.forEach(([i, x, y]) => { i.x = x; i.y = y }); shift(p.x - drag.x, p.y - drag.y) }
     else { cam.x = clamp(cam.x - (e.clientX - drag.px) * dpr / k, 0, W - vw); cam.y = clamp(cam.y - (e.clientY - drag.py) * dpr / k, 0, H - seen()); drag.px = e.clientX; drag.py = e.clientY }
-  } else if (pressed && !iris) walkTo(world(e))
+  } else if (e.pointerId === stick.id) {
+    const x = e.clientX - stick.x, y = e.clientY - stick.y; if (!stick.on && Math.hypot(x, y) > 12) showStick(); if (stick.on) tilt(x, y)
+  } else if (pressed && !iris && e.pointerType === 'mouse') walkTo(world(e))
 })
-for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { if (drag?.on) { sound.fx('put'); store() } drag = null; pressed = false })
+for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => {
+  if (e.pointerId === stick.id) { const quick = !stick.on && t === 'pointerup', p = stick.p; dropStick(); if (quick) tap(p) }
+  if (drag?.on) { sound.fx('put'); store() } drag = null; pressed = false
+})
+cv.addEventListener('contextmenu', e => { if (stick.id !== null || touch) e.preventDefault() })
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 addEventListener('keydown', e => {
   if (editing && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.code === 'KeyZ') { e.preventDefault(); undo(); return }
@@ -1150,7 +1178,7 @@ addEventListener('keydown', e => {
 $('jump').hidden = !touch; $('jump').addEventListener('pointerdown', e => { e.preventDefault(); sound.start(); if (!me.on && !iris && !me.sleep) hop() })
 $('friends').addEventListener('click', book); $('quest').addEventListener('click', () => { $('book').hidden = true; book() }); $('no').addEventListener('click', closePanel); $('shut').addEventListener('click', () => { $('book').hidden = true })
 addEventListener('keyup', e => { held[e.code] = false })
-addEventListener('blur', () => { for (const q in held) held[q] = false; pressed = false })
+addEventListener('blur', () => { for (const q in held) held[q] = false; pressed = false; dropStick() })
 
 // ── 視窗大小：一格像素永遠是整數倍，畫面才會銳利 ──
 let dpr = 1
@@ -1163,7 +1191,7 @@ function fit() {
 }
 resetNight()
 addEventListener('resize', fit); fit(); hud(); shop()
-say(!save.tried.read && !save.tried.code ? `歡迎回家。門口的小書箱可以看書，屋裡的電腦可以寫程式。${touch ? '點地上走過去。' : '點地上或用方向鍵走路，靠近按 E。'}` : touch ? '歡迎回家。點地上走過去，連點兩下用跑的，點門可以進屋。' : '歡迎回家。用滑鼠點或方向鍵走路，按住 Shift 會跑，靠近東西按 E。', true)
+say(!save.tried.read && !save.tried.code ? `歡迎回家。門口的小書箱可以看書，屋裡的電腦可以寫程式。${touch ? '點一下走過去，按住畫面有搖桿。' : '點地上或用方向鍵走路，靠近按 E。'}` : touch ? '歡迎回家。點一下走過去，按住畫面會出現搖桿，推到底用跑的。' : '歡迎回家。用滑鼠點或方向鍵走路，按住 Shift 會跑，靠近東西按 E。', true)
 let last = performance.now(), late = 0, count = 0
 function loop(t) {
   const gap = t - last, dt = clamp(gap / 1000, 0, .05); last = t

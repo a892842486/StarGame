@@ -91,6 +91,25 @@ kbd{font:inherit;font-weight:800;color:var(--ember);margin-right:6px}
 [hidden]{display:none!important}
 @media(max-width:600px){#dyes{flex-wrap:wrap}#hues{order:2;flex:1 0 100%}#tabs{flex:1 0 100%}#tabs button{flex:1;padding:4px 6px}#shop+.arrow,.slide:has(#shop)>.arrow{width:36px}#pick{order:3;flex-basis:100%;font-size:calc(16px*var(--fs));line-height:1.35}#head{gap:8px 4px}#backs{gap:3px}#backs button{padding:4px 6px;font-size:calc(15px*var(--fs))}#done{margin-left:auto;padding:4px 9px;font-size:calc(16px*var(--fs))}h1{font-size:calc(22px*var(--fs))}.btns{gap:4px}#purse{padding:4px 8px}.btns button{padding:4px 7px;font-size:calc(17px*var(--fs))}#say{bottom:14px;font-size:calc(17px*var(--fs))}body{font-size:calc(17px*var(--fs))}.talk{font-size:calc(18px*var(--fs))}#shop button{width:100px;font-size:calc(16px*var(--fs))}#colors button,#huename,#dyes #all{font-size:calc(16px*var(--fs))!important}#panel h2{font-size:calc(25px*var(--fs))}#say{font-size:calc(17px*var(--fs))!important}#timer{padding:8px 12px}#timer b{font-size:calc(22px*var(--fs))}#leave{font-size:calc(16px*var(--fs))}#shop button>canvas{width:74px;height:60px}#quest{max-width:42vw;font-size:calc(16px*var(--fs));padding:6px 10px}#timer{top:112px}#cards{grid-template-columns:minmax(0,1fr)}}
 @media(max-height:480px){body,#shop button,#colors button,#dyes #all,#huename{font-size:calc(15px*var(--fs))!important}#pick{display:none}#backs{margin-left:auto}#tray{padding:5px 10px}#head{margin-bottom:4px}#dyes{margin-top:0;padding:2px 10px}#shop{padding:2px}#shop .price{display:inline-flex}#shop button{line-height:1.15}#shop button>canvas{width:52px;height:42px}#shop button{padding:4px}}
+.slim{display:none}#rest{display:contents}
+#stage{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#stick{position:absolute;left:-62px;top:-62px;width:124px;height:124px;border-radius:50%;background:#2a1a2466;border:3px solid #fff0db66;pointer-events:none}#stick.run{border-color:var(--ember)}
+#knob{position:absolute;left:33px;top:33px;width:52px;height:52px;border-radius:50%;background:#fff0dbd9;box-shadow:0 3px 0 #6d435099}#stick.run #knob{background:var(--ember)}
+/* 手機的佈置選單：三排縮成小小的，橫著拿只剩兩排 */
+@media(max-width:600px),(max-height:480px){
+.slim{display:inline}#more.slim{display:block}.wide{display:none}
+#tray{display:grid;grid-template:"tabs backs done" "shop shop shop" "dyes dyes dyes"/1fr auto auto;gap:5px;align-items:center;padding:6px 8px 8px}#head{display:contents}
+#tabs{grid-area:tabs;gap:2px;padding:2px;border-radius:12px}#tabs button{flex:1;min-height:38px;padding:2px 5px;font-size:calc(15px*var(--fs));white-space:nowrap}
+#backs{grid-area:backs;position:static;gap:4px;margin:0}#backs>button{width:40px;min-height:42px;padding:0;font-size:22px;line-height:1}#done{grid-area:done;min-height:42px;padding:2px 10px;margin:0;font-size:calc(15px*var(--fs))}
+#rest{display:none}#rest.open{display:flex;z-index:1;gap:6px;position:absolute;right:8px;bottom:calc(100% + 8px);padding:6px;border-radius:14px;background:var(--wood);border:2px solid var(--ember)}#rest button{padding:4px 10px;font-size:calc(15px*var(--fs))}
+#pick{display:block!important;position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:max-content;max-width:94vw;padding:5px 12px;border-radius:12px;background:#2a1a24eb;color:var(--cream);font-size:calc(15px*var(--fs));line-height:1.35;text-align:center;pointer-events:none;animation:hint 3.2s forwards}
+#tray>.slide{grid-area:shop}#tray .arrow{display:none}#shop{gap:5px;padding:2px 2px 3px;scrollbar-width:none}#shop button{width:auto;min-width:74px;white-space:nowrap;min-height:0;padding:3px 2px;gap:0;position:relative;font-size:calc(13px*var(--fs))!important;line-height:1.25}#shop button>canvas{width:52px;height:42px}#shop .price{font-size:inherit}#shop .price canvas{width:12px;height:12px}#shop i{position:absolute;right:-2px;top:-2px;padding:2px 5px;font-size:calc(11px*var(--fs))}
+#dyes{grid-area:dyes;flex-wrap:nowrap;margin:0;padding:2px 6px;gap:6px}#huename{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#hues{order:0;flex:1 1 0}#colors{gap:3px;padding:2px}#colors button{padding:4px;min-width:42px;min-height:40px;justify-content:center;font-size:0!important}#colors i{width:30px;height:24px}
+#dyes #all{min-height:38px;padding:2px 10px;gap:5px;white-space:nowrap;font-size:calc(14px*var(--fs))!important}#alldot{width:14px;height:14px;border-width:2px}
+#quick{display:none}#tool{padding:5px}.editing .top>div:first-child,.editing #friends,.editing #gear{display:none}.editing .top{justify-content:flex-end}}
+@media(max-width:600px){#jump{bottom:124px}}
+@media(max-height:480px){#tray{grid-template:"tabs dyes backs done" "shop shop shop shop"/auto 1fr auto auto;gap:4px 6px;padding:4px 8px}#tabs button{padding:2px 9px}#dyes{padding:0 4px}#shop button{min-width:104px;grid-template-columns:44px 1fr;column-gap:4px;text-align:left;justify-items:start;padding:2px 4px}#shop button>canvas{width:44px;height:36px;grid-row:span 2}}
+@keyframes hint{0%,85%{opacity:1}to{opacity:0}}
 </style>
 </head>
 <body>
@@ -107,6 +126,7 @@ kbd{font:inherit;font-weight:800;color:var(--ember);margin-right:6px}
       <button id="gear">設定</button>
     </div>
   </header>
+  <div id="stick" hidden aria-hidden="true"><i id="knob"></i></div>
   <button id="jump" hidden>跳</button>
   <section id="book" hidden aria-label="朋友簿"><div class="bar"><h2 id="bt">朋友簿</h2><button id="back" hidden>回朋友簿</button><button id="shut">關上</button></div><div id="list"><p id="score"></p><div id="cards"></div><button id="refriend">朋友重來</button></div><div id="who" hidden></div></section>
   <section id="settings" class="sheet" hidden aria-labelledby="st"><div class="bar"><h2 id="st">設定</h2><button id="ok">好了</button></div>
@@ -118,13 +138,13 @@ kbd{font:inherit;font-weight:800;color:var(--ember);margin-right:6px}
   <div id="timer" hidden><b id="left"></b><b id="points"></b><b id="got" aria-label="接到的星星"></b><button id="leave">先離開</button><div id="track"><div id="gauge"></div></div><span id="combo"></span></div>
   <p id="big" role="status" hidden></p>
   <section id="panel" hidden aria-labelledby="pt"><h2 id="pt"></h2><div id="pics" hidden>
-    <figure><canvas></canvas><figcaption><b>跑到影子上</b><kbd class="pc">Shift</kbd><span class="ph">連點兩下</span></figcaption></figure>
+    <figure><canvas></canvas><figcaption><b>跑到影子上</b><kbd class="pc">Shift</kbd><span class="ph">搖桿推到底</span></figcaption></figure>
     <figure><canvas></canvas><figcaption><b>跳起來，分數 ×2</b><kbd class="pc">空白鍵</kbd><span class="ph">按「跳」</span></figcaption></figure>
     <figure><canvas></canvas><figcaption><b>橘星算 3 顆</b><span>掉得快</span></figcaption></figure>
   </div><div id="pl"></div><div class="bar"><button id="no"></button><button id="yes"></button></div></section>
   <p id="say" role="status"></p>
   <section id="tray" hidden aria-label="佈置家裡">
-    <div class="bar" id="head"><div id="tabs"><button id="one">單品</button><button id="kit">組合</button><button id="home">房子</button><button id="tree">大樹</button></div><p id="pick" role="status"></p><div id="backs"><button id="undo" title="Ctrl+Z" disabled>上一步</button><button id="revert" disabled title="回到這次打開佈置之前的樣子">回到佈置前</button><button id="reset">家具重來</button></div><button id="done">佈置好了</button></div>
+    <div class="bar" id="head"><div id="tabs"><button id="one">單品</button><button id="kit">組合</button><button id="home">房子</button><button id="tree">大樹</button></div><p id="pick" role="status"></p><div id="backs"><button id="undo" title="Ctrl+Z" aria-label="上一步" disabled><span class="wide">上一步</span><span class="slim">↶</span></button><button id="more" class="slim" aria-label="更多">⋯</button><div id="rest"><button id="revert" disabled title="回到這次打開佈置之前的樣子">回到佈置前</button><button id="reset">家具重來</button></div></div><button id="done"><span class="wide">佈置</span>好了</button></div>
     <div class="slide"><button class="arrow" aria-label="往左看">‹</button><div id="shop"></div><button class="arrow" aria-label="往右看">›</button></div>
     <div id="dyes"><b id="huename"></b><div class="slide" id="hues"><button class="arrow" aria-label="往左看色系">‹</button><div id="colors" role="group" aria-labelledby="huename"></div><button class="arrow" aria-label="往右看色系">›</button></div><button id="all"><i id="alldot"></i><span id="allname"></span></button></div>
   </section>
